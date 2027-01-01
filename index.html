@@ -3,130 +3,173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#121212" />
   <title>Borracha Mágica Offline</title>
   <style>
-    :root {
-      --bg: #121212;
-      --panel: #1e1e1e;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #ef4444;
-      --primary: #2563eb;
-      --success: #16a34a;
-      --border: #333;
-    }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      min-height: 100dvh;
+      margin: 0; background: #121212; color: #f3f4f6;
+      font-family: system-ui, sans-serif; display: flex; flex-direction: column; min-height: 100dvh;
     }
     header {
-      padding: 12px 16px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      padding: 12px 16px; background: #1e1e1e; border-bottom: 1px solid #333;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    header h1 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
+    #status { font-size: 12px; color: #9ca3af; }
+    main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 12px; }
+    .wrap {
+      position: relative; width: 100%; max-width: 900px; aspect-ratio: 4 / 3;
+      background: #0b0b0b; border: 1px solid #333; border-radius: 12px;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
     }
-    #status {
-      font-size: 0.78rem;
-      color: var(--muted);
-      text-align: right;
+    canvas { position: absolute; max-width: 100%; max-height: 100%; touch-action: none; }
+    .panel {
+      width: 100%; max-width: 900px; background: #1e1e1e; border: 1px solid #333;
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
     }
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      gap: 12px;
-    }
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 900px;
-      aspect-ratio: 4 / 3;
-      background: #0b0b0b;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    canvas {
-      position: absolute;
-      max-width: 100%;
-      max-height: 100%;
-      touch-action: none;
-    }
-    #maskCanvas {
-      pointer-events: auto;
-    }
-    .controls {
-      width: 100%;
-      max-width: 900px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .brush-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.9rem;
-    }
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--accent);
-    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
     button, label.btn {
-      flex: 1 1 110px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #2a2a2a;
-      color: var(--text);
-      font-size: 0.9rem;
-      font-weight: 500;
-      text-align: center;
-      cursor: pointer;
+      flex: 1 1 110px; padding: 10px; border-radius: 8px; border: 0;
+      background: #2b2b2b; color: #fff; text-align: center; font-size: 14px; cursor: pointer;
     }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+    label.btn.blue { background: #2563eb; }
+    button.red { background: #dc2626; }
+    button.green { background: #16a34a; }
+    input[type="file"] { display: none; }
+    input[type="range"] { flex: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Borracha Mágica</strong>
+    <span id="status">Modo simples pronto</span>
+  </header>
+  <main>
+    <div class="wrap" id="wrap">
+      <canvas id="imgCanvas"></canvas>
+      <canvas id="maskCanvas"></canvas>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <span>Pincel: <strong id="brushVal">32</strong>px</span>
+        <input id="brush" type="range" min="8" max="120" value="32" />
+      </div>
+      <div class="row">
+        <label class="btn blue" for="file">Abrir Foto</label>
+        <input id="file" type="file" accept="image/*" />
+        <button id="clear">Limpar</button>
+      </div>
+      <div class="row">
+        <button id="erase" class="red">Apagar</button>
+        <button id="save" class="green">Guardar</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    window.addEventListener("error", (e) => {
+      statusEl.textContent = "Erro: " + (e.message || "script");
+    });
+
+    const wrap = document.getElementById("wrap");
+    const imgCanvas = document.getElementById("imgCanvas");
+    const maskCanvas = document.getElementById("maskCanvas");
+    const imgCtx = imgCanvas.getContext("2d", { willReadFrequently: true });
+    const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+    const brush = document.getElementById("brush");
+    const brushVal = document.getElementById("brushVal");
+
+    let hasImg = false, drawing = false, last = null, size = 32;
+
+    brush.oninput = () => { size = +brush.value; brushVal.textContent = size; };
+
+    function fit() {
+      if (!hasImg) return;
+      const r = wrap.getBoundingClientRect();
+      const s = Math.min(r.width / imgCanvas.width, r.height / imgCanvas.height);
+      imgCanvas.style.width = maskCanvas.style.width = Math.floor(imgCanvas.width * s) + "px";
+      imgCanvas.style.height = maskCanvas.style.height = Math.floor(imgCanvas.height * s) + "px";
     }
-    label.btn.primary {
-      background: var(--primary);
-      border-color: var(--primary);
+
+    function pt(e) {
+      const r = maskCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * maskCanvas.width,
+        y: ((e.clientY - r.top) / r.height) * maskCanvas.height
+      };
     }
-    button.danger {
-      background: var(--accent);
-      border-color: var(--accent);
+
+    function seg(a, b) {
+      maskCtx.strokeStyle = "rgba(220,38,38,0.72)";
+      maskCtx.lineWidth = size;
+      maskCtx.lineCap = maskCtx.lineJoin = "round";
+      maskCtx.beginPath(); maskCtx.moveTo(a.x, a.y); maskCtx.lineTo(b.x, b.y); maskCtx.stroke();
     }
-    button.success {
-      background: var(--success);
-      border-color:
+
+    maskCanvas.onpointerdown = (e) => {
+      if (!hasImg) return;
+      e.preventDefault(); maskCanvas.setPointerCapture(e.pointerId);
+      drawing = true; last = pt(e); seg(last, last);
+    };
+    maskCanvas.onpointermove = (e) => {
+      if (!drawing || !hasImg) return;
+      e.preventDefault(); const p = pt(e); seg(last, p); last = p;
+    };
+    maskCanvas.onpointerup = maskCanvas.onpointercancel = () => { drawing = false; last = null; };
+
+    document.getElementById("file").onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 1200;
+          const s = Math.min(max / img.width, max / img.height, 1);
+          imgCanvas.width = maskCanvas.width = Math.max(1, Math.round(img.width * s));
+          imgCanvas.height = maskCanvas.height = Math.max(1, Math.round(img.height * s));
+          imgCtx.drawImage(img, 0, 0, imgCanvas.width, imgCanvas.height);
+          maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+          hasImg = true; fit();
+          statusEl.textContent = "Pinta e toca em Apagar";
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    };
+
+    document.getElementById("clear").onclick = () => maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+
+    document.getElementById("erase").onclick = () => {
+      if (!hasImg) return;
+      const w = imgCanvas.width, h = imgCanvas.height;
+      const mask = maskCtx.getImageData(0, 0, w, h).data;
+      const tmp = document.createElement("canvas");
+      tmp.width = w; tmp.height = h;
+      const tctx = tmp.getContext("2d");
+      tctx.filter = "blur(18px)";
+      tctx.drawImage(imgCanvas, 0, 0);
+      const blur = tctx.getImageData(0, 0, w, h).data;
+      const out = imgCtx.getImageData(0, 0, w, h);
+      for (let i = 0; i < mask.length; i += 4) {
+        if (mask[i + 3] > 20) {
+          out.data[i] = blur[i]; out.data[i + 1] = blur[i + 1]; out.data[i + 2] = blur[i + 2];
+        }
+      }
+      imgCtx.putImageData(out, 0, 0);
+      maskCtx.clearRect(0, 0, w, h);
+      statusEl.textContent = "Removido";
+    };
+
+    document.getElementById("save").onclick = () => {
+      if (!hasImg) return;
+      const a = document.createElement("a");
+      a.download = "borracha-magica.png";
+      a.href = imgCanvas.toDataURL("image/png");
+      a.click();
+    };
+
+    window.onresize = fit;
+  </script>
+</body>
+</html>
