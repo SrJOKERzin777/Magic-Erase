@@ -43,6 +43,7 @@
     #status {
       font-size: 0.78rem;
       color: var(--muted);
+      text-align: right;
     }
     main {
       flex: 1;
@@ -73,7 +74,7 @@
       touch-action: none;
     }
     #maskCanvas {
-      pointer-events: none;
+      pointer-events: auto;
     }
     .controls {
       width: 100%;
@@ -128,74 +129,4 @@
     }
     button.success {
       background: var(--success);
-      border-color: var(--success);
-    }
-    input[type="file"] { display: none; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>Borracha Mágica Offline</h1>
-    <span id="status">A carregar OpenCV.js...</span>
-  </header>
-
-  <main>
-    <div class="canvas-wrap" id="wrap">
-      <canvas id="imageCanvas"></canvas>
-      <canvas id="maskCanvas"></canvas>
-    </div>
-
-    <div class="controls">
-      <div class="brush-row">
-        <span>Pincel: <strong id="brushValue">32</strong>px</span>
-        <input id="brushRange" type="range" min="8" max="120" value="32" />
-      </div>
-
-      <div class="row">
-        <label class="btn primary" for="fileInput">Abrir Foto</label>
-        <input id="fileInput" type="file" accept="image/*" />
-        <button id="undoBtn" disabled>Desfazer</button>
-        <button id="clearBtn" disabled>Limpar</button>
-      </div>
-
-      <div class="row">
-        <button id="eraseBtn" class="danger" disabled>Apagar Objeto</button>
-        <button id="saveBtn" class="success" disabled>Guardar Imagem</button>
-      </div>
-    </div>
-  </main>
-
-  <script>
-    const statusEl = document.getElementById("status");
-    const wrapEl = document.getElementById("wrap");
-    const imgCanvas = document.getElementById("imageCanvas");
-    const maskCanvas = document.getElementById("maskCanvas");
-    const imgCtx = imgCanvas.getContext("2d", { willReadFrequently: true });
-    const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
-
-    const fileInput = document.getElementById("fileInput");
-    const brushRange = document.getElementById("brushRange");
-    const brushValue = document.getElementById("brushValue");
-    const undoBtn = document.getElementById("undoBtn");
-    const clearBtn = document.getElementById("clearBtn");
-    const eraseBtn = document.getElementById("eraseBtn");
-    const saveBtn = document.getElementById("saveBtn");
-
-    let cvReady = false;
-    let hasImage = false;
-    let drawing = false;
-    let lastPt = null;
-    let brushSize = 32;
-    const undoStack = [];
-
-    function setButtonsState() {
-      undoBtn.disabled = !hasImage || undoStack.length === 0;
-      clearBtn.disabled = !hasImage;
-      eraseBtn.disabled = !hasImage || !cvReady;
-      saveBtn.disabled = !hasImage;
-    }
-
-    function fitCanvasToWrap() {
-      if (!hasImage) return;
-      const rect = wrapEl.getBoundingClientRect();
-      const scale
+      border-color:
